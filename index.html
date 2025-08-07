@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dział Kosztorysowania - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="config.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #121212;
+            color: #e0e0e0;
+            font-family: 'Inter', sans-serif;
+        }
+        .section-title {
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: #9ca3af;
+            position: relative;
+            display: inline-block;
+            padding-bottom: 0.5rem;
+        }
+        .section-title-container {
+            text-align: center;
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+        .section-title-container::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(75, 85, 99, 0) 0%, rgba(75, 85, 99, 0.7) 50%, rgba(75, 85, 99, 0) 100%);
+        }
+        .section-container {
+            background-color: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 1rem;
+            padding: 1.5rem;
+        }
+        .project-tile {
+            background-color: #2a2a2a;
+            border-radius: 0.75rem;
+            transition: transform 0.2s;
+            cursor: grab;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+        }
+        .project-tile:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px -1px rgba(0, 0, 0, 0.3);
+        }
+        .task-card {
+            background-color: #2a2a2a;
+            border-radius: 0.75rem;
+            transition: transform 0.2s;
+            cursor: grab;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+        }
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px -1px rgba(0, 0, 0, 0.3);
+        }
+        .priority-high {
+            background-color: #ef4444;
+        }
+        .priority-medium {
+            background-color: #f59e0b;
+        }
+        .priority-normal {
+            background-color: #10b981;
+        }
+        .btn {
+            transition: all 0.2s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .archive-tile {
+            background-color: #2a2a2a;
+            border-radius: 0.75rem;
+            transition: transform 0.2s;
+            cursor: grab;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+        }
+        .archive-tile:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px -1px rgba(0, 0, 0, 0.3);
+        }
+        .dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+        .drop-zone {
+            min-height: 100px;
+        }
+        .employee-column {
+            background-color: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 1rem;
+            padding: 1.25rem;
+        }
+        .edit-btn, .delete-btn, .edit-employee-btn {
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+        .edit-btn:hover, .delete-btn:hover, .edit-employee-btn:hover {
+            opacity: 1;
+        }
+        .delete-btn:hover {
+            color: #ef4444;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: #2d2d2d;
+            border-radius: 1rem;
+            padding: 2rem;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+        .modal-input {
+            background-color: #3a3a3a;
+            border: 1px solid #4a4a4a;
+            color: white;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+        .modal-input:focus {
+            outline: none;
+            border-color: #6366f1;
+        }
+        .confirm-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .confirm-modal-content {
+            background-color: #2d2d2d;
+            border-radius: 1rem;
+            padding: 2rem;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+        .employee-email {
+            font-size: 0.85rem;
+            color: #9ca3af;
+            margin-top: 0.25rem;
+            text-align: center;
+        }
+        .employee-info {
+            text-align: center;
+            width: 100%;
+        }
+        .notification-bell {
+            position: relative;
+            cursor: pointer;
+        }
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background-color: #ef4444;
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 0.7rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .notification-panel {
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: 0;
+            width: 300px;
+            background-color: #2d2d2d;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+            z-index: 50;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .notification-item {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #3a3a3a;
+            transition: background-color 0.2s;
+        }
+        .notification-item:hover {
+            background-color: #3a3a3a;
+        }
+        .notification-item.unread {
+            border-left: 3px solid #6366f1;
+        }
+        .notification-item:last-child {
+            border-bottom: none;
+        }
+        .notification-time {
+            font-size: 0.7rem;
+            color: #9ca3af;
+        }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #2d2d2d;
+            color: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+            z-index: 1100;
+            display: flex;
+            align-items: center;
+            transform: translateY(150%);
+            transition: transform 0.3s ease-in-out;
+        }
+        .toast.show {
+            transform: translateY(0);
+        }
+        .toast-icon {
+            margin-right: 0.75rem;
+            font-size: 1.25rem;
+        }
+        .toast-success .toast-icon {
+            color: #10b981;
+        }
+        .toast-error .toast-icon {
+            color: #ef4444;
+        }
+        .toast-info .toast-icon {
+            color: #6366f1;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="min-h-screen p-6 md:p-8">
+    <div class="container mx-auto max-w-7xl">
+        <!-- Header -->
+        <header class="mb-10 flex flex-col items-center">
+            <div class="flex justify-center items-center w-full mb-4">
+                <h1 class="text-4xl md:text-5xl font-bold text-white tracking-wide py-4 text-center">DZIAŁ KOSZTORYSOWANIA</h1>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button class="btn bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-4 rounded-lg">
+                    <i class="fas fa-paper-plane mr-2"></i> Wyślij powiadomienie
+                </button>
+                <div class="notification-bell relative">
+                    <i class="fas fa-bell text-2xl text-gray-300 hover:text-white"></i>
+                    <div class="notification-badge">3</div>
+                    <div class="notification-panel">
+                        <div class="p-3 border-b border-gray-700 flex justify-between items-center">
+                            <h3 class="font-medium">Powiadomienia</h3>
+                            <button id="markAllRead" class="text-xs text-indigo-400 hover:text-indigo-300">Oznacz wszystkie jako przeczytane</button>
+                        </div>
+                        <div class="notification-list">
+                            <div class="notification-item unread">
+                                <div class="flex justify-between">
+                                    <span class="font-medium">Nowy projekt dodany</span>
+                                    <span class="notification-time">2 godz. temu</span>
+                                </div>
+                                <p class="text-sm text-gray-400">Dodano projekt "Budynek biurowy Alfa"</p>
+                            </div>
+                            <div class="notification-item unread">
+                                <div class="flex justify-between">
+                                    <span class="font-medium">Zadanie przydzielone</span>
+                                    <span class="notification-time">3 godz. temu</span>
+                                </div>
+                                <p class="text-sm text-gray-400">Aleksandra otrzymała nowe zadanie</p>
+                            </div>
+                            <div class="notification-item unread">
+                                <div class="flex justify-between">
+                                    <span class="font-medium">Termin projektu</span>
+                                    <span class="notification-time">1 dzień temu</span>
+                                </div>
+                                <p class="text-sm text-gray-400">Zbliża się termin projektu "Osiedle mieszkaniowe Beta"</p>
+                            </div>
+                            <div class="notification-item">
+                                <div class="flex justify-between">
+                                    <span class="font-medium">Projekt zakończony</span>
+                                    <span class="notification-time">3 dni temu</span>
+                                </div>
+                                <p class="text-sm text-gray-400">Projekt "Centrum handlowe Omega" został zakończony</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Projects Section -->
+        <section class="mb-12 section-container">
+            <div class="section-title-container pb-4">
+                <h2 class="section-title text-xl">PROJEKTY</h2>
+            </div>
+            <div id="projects-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 drop-zone">
+                <!-- Project 1 -->
+                <div class="project-tile p-4 border-l-4 border-red-500 relative" draggable="true">
+                    <div class="absolute top-2 right-2 flex space-x-2">
+                        <button class="edit-btn text-gray-400 hover:text-white">
+                            <i class="fas fa-pencil-alt"></i>
+                        </button>
+                        <button class="delete-btn text-gray-400 hover:text-red-500">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                    <h3 class="font-medium text-white pr-16">Budynek biurowy Alfa</h3>
+                    <p class="text-gray-400 mt-1">Termin: 15.08.2023</p>
+                    <div class="mt-2">
+                        <span class="priority-high text-white text-xs py-0.5 px-2 rounded-full">Pilne</span>
+                    </div>
+                </div>
+
+                <!-- Project 2 -->
+                <div class="project-tile p-4 border-l-4 border-yellow-500 relative" draggable="true">
+                    <div class="absolute top-2 right-2 flex space-x-2">
+                        <button class="edit-btn text-gray-400 hover:text-white">
+                            <i class="fas fa-pencil-alt"></i>
+                        </button>
+                        <button class="delete-btn text-gray-400 hover:text-red-500">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                    <h3 class="font-medium text-white pr-16">Osiedle mieszkaniowe Beta</h3>
+                    <p class="text-gray-400 mt-1">Termin: 30.09.2023</p>
+                    <div class="mt-2">
+                        <span class="priority-medium text-white text-xs py-0.5 px-2 rounded-full">Średni</span>
+                    </div>
+                </div>
+
+                <!-- Project 3 -->
+                <div class="project-tile p-4 border-l-4 border-green-500 relative" draggable="true">
+                    <div class="absolute top-2 right-2 flex space-x-2">
+                        <button class="edit-btn text-gray-400 hover:text-white">
+                            <i class="fas fa-pencil-alt"></i>
+                        </button>
+                        <button class="delete-btn text-gray-400 hover:text-red-500">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                    <h3 class="font-medium text-white pr-16">Hala magazynowa Gamma</h3>
+                    <p class="text-gray-400 mt-1">Termin: 10.11.2023</p>
+                    <div class="mt-2">
+                        <span class="priority-normal text-white text-xs py-0.5 px-2 rounded-full">Normalny</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center mt-6">
+                <button id="addProjectBtn" class="btn bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-6 rounded-lg font-medium">
+                    + Dodaj projekt
+                </button>
+            </div>
+        </section>
+
+        <!-- Team Tasks Section -->
+        <section class="mb-12">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Aleksandra's Column -->
+                <div class="employee-column" data-employee-id="1">
+                    <div class="section-title-container pb-4 flex flex-col items-center relative">
+                        <div class="employee-info">
+                            <h2 class="section-title text-xl">Aleksandra</h2>
+                            <div class="employee-email">aleksandra@firma.pl</div>
+                        </div>
+                        <button class="edit-employee-btn text-gray-400 hover:text-white absolute right-0 top-0">
+                            <i class="fas fa-pencil-alt"></i>
+                        </button>
+                    </div>
+                    <div class="space-y-4 drop-zone" id="aleksandra-tasks">
+                        <!-- Task 1 -->
+                        <div class="task-card p-4 border-l-4 border-red-500 relative" draggable="true">
+                            <div class="absolute top-2 right-2 flex space-x-2">
+                                <button class="edit-btn text-gray-400 hover:text-white">
+                                    <i class="fas fa-pencil-alt"></i>
+                                </button>
+                                <button class="delete-btn text-gray-400 hover:text-red-500">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </div>
+                            <h3 class="font-medium text-white pr-16">Budynek biurowy Alfa</h3>
+                            <p class="text-gray-400 mt-1">Instalacje sanitarne</p>
+                        </div>
+                        <!-- Task 2 -->
+                        <div class="task-card p-4 border-l-4 border-yellow-500 relative" draggable="true">
+                            <div class="absolute top-2 right-2 flex space-x-2">
+                                <button class="edit-btn text-gray-400 hover:text-white">
+                                    <i class="fas fa-pencil-alt"></i>
+                                </button>
+                                <button class="delete-btn text-gray-400 hover:text-red-500">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </div>
+                            <h3 class="font-medium text-white pr-16">Osiedle mieszkaniowe Beta</h3>
+                            <p class="text-gray-400 mt-1">Fundamenty</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kacper's Column -->
+                <div class="employee-column" data-employee-id="2">
+                    <div class="section-title-container pb-4 flex flex-col items-center relative">
+                        <div class="employee-info">
+                            <h2 class="section-title text-xl">Kacper</h2>
+                            <div class="employee-email">kacper@firma.pl</div>
+                        </div>
+                        <button class="edit-employee-btn text-gray-400 hover:text-white absolute right-0 top-0">
+                            <i class="fas fa-pencil-alt"></i>
+                        </button>
+                    </div>
+                    <div class="space-y-4 drop-zone" id="kacper-tasks">
+                        <!-- Task 1 -->
+                        <div class="task-card p-4 border-l-4 border-red-500 relative" draggable="true">
+                            <div class="absolute top-2 right-2 flex space-x-2">
+                                <button class="edit-btn text-gray-400 hover:text-white">
+                                    <i class="fas fa-pencil-alt"></i>
+                                </button>
+                                <button class="delete-btn text-gray-400 hover:text-red-500">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </div>
+                            <h3 class="font-medium text-white pr-16">Budynek biurowy Alfa</h3>
+                            <p class="text-gray-400 mt-1">Konstrukcja dachu</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Norbert's Column -->
+                <div class="employee-column" data-employee-id="3">
+                    <div class="section-title-container pb-4 flex flex-col items-center relative">
+                        <div class="employee-info">
+                            <h2 class="section-title text-xl">Norbert</h2>
+                            <div class="employee-email">norbert@firma.pl</div>
+                        </div>
+                        <button class="edit-employee-btn text-gray-400 hover:text-white absolute right-0 top-0">
+                            <i class="fas fa-pencil-alt"></i>
+                        </button>
+                    </div>
+                    <div class="space-y-4 drop-zone" id="norbert-tasks">
+                        <!-- Task 1 -->
+                        <div class="task-card p-4 border-l-4 border-green-500 relative" draggable="true">
+                            <div class="absolute top-2 right-2 flex space-x-2">
+                                <button class="edit-btn text-gray-400 hover:text-white">
+                                    <i class="fas fa-pencil-alt"></i>
+                                </button>
+                                <button class="delete-btn text-gray-400 hover:text-red-500">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </div>
+                            <h3 class="font-medium text-white pr-16">Hala magazynowa Gamma</h3>
+                            <p class="text-gray-400 mt-1">Instalacje elektryczne</p>
+                        </div>
+                        <!-- Task 2 -->
+                        <div class="task-card p-4 border-l-4 border-yellow-500 relative" draggable="true">
+                            <div class="absolute top-2 right-2 flex space-x-2">
+                                <button class="edit-btn text-gray-400 hover:text-white">
+                                    <i class="fas fa-pencil-alt"></i>
+                                </button>
+                                <button class="delete-btn text-gray-400 hover:text-red-500">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </div>
+                            <h3 class="font-medium text-white pr-16">Osiedle mieszkaniowe Beta</h3>
+                            <p class="text-gray-400 mt-1">Wykończenia</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Archive Section -->
+        <section class="section-container">
+            <div class="section-title-container pb-4">
+                <h2 class="section-title text-xl">ARCHIWUM</h2>
+            </div>
+            <div id="archive-container" class="grid grid-cols-1 md:grid-cols-2 gap-6 drop-zone">
+                <!-- Archive 1 -->
+                <div class="archive-tile p-4 border-l-4 border-gray-500 relative" draggable="true">
+                    <div class="absolute top-2 right-2 flex space-x-2">
+                        <button class="edit-btn text-gray-400 hover:text-white">
+                            <i class="fas fa-pencil-alt"></i>
+                        </button>
+                        <button class="delete-btn text-gray-400 hover:text-red-500">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                    <h3 class="font-medium text-white pr-16">Centrum handlowe Omega</h3>
+                    <p class="text-gray-400 mt-1">Zakończono: 05.05.2023</p>
+                </div>
+
+                <!-- Archive 2 -->
+                <div class="archive-tile p-4 border-l-4 border-gray-500 relative" draggable="true">
+                    <div class="absolute top-2 right-2 flex space-x-2">
+                        <button class="edit-btn text-gray-400 hover:text-white">
+                            <i class="fas fa-pencil-alt"></i>
+                        </button>
+                        <button class="delete-btn text-gray-400 hover:text-red-500">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                    <h3 class="font-medium text-white pr-16">Szkoła podstawowa Delta</h3>
+                    <p class="text-gray-400 mt-1">Zakończono: 20.03.2023</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-xl font-bold text-white mb-4">Edytuj element</h2>
+            <form id="editForm">
+                <div class="mb-4">
+                    <label class="block text-gray-300 mb-2">Tytuł</label>
+                    <input type="text" id="editTitle" class="modal-input" placeholder="Tytuł">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-300 mb-2">Opis</label>
+                    <input type="text" id="editDescription" class="modal-input" placeholder="Opis">
+                </div>
+                <div class="mb-4" id="prioritySection">
+                    <label class="block text-gray-300 mb-2">Priorytet</label>
+                    <select id="editPriority" class="modal-input">
+                        <option value="high">Pilne</option>
+                        <option value="medium">Średni</option>
+                        <option value="normal">Normalny</option>
+                    </select>
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" id="cancelEdit" class="btn bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg">
+                        Anuluj
+                    </button>
+                    <button type="submit" class="btn bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-4 rounded-lg">
+                        Zapisz
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Employee Modal -->
+    <div id="editEmployeeModal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-xl font-bold text-white mb-4">Edytuj pracownika</h2>
+            <form id="editEmployeeForm">
+                <div class="mb-4">
+                    <label class="block text-gray-300 mb-2">Imię</label>
+                    <input type="text" id="employeeName" class="modal-input" placeholder="Imię pracownika">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-300 mb-2">Email</label>
+                    <input type="email" id="employeeEmail" class="modal-input" placeholder="Email pracownika">
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" id="cancelEditEmployee" class="btn bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg">
+                        Anuluj
+                    </button>
+                    <button type="submit" class="btn bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-4 rounded-lg">
+                        Zapisz
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Project Modal -->
+    <div id="addProjectModal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-xl font-bold text-white mb-4">Dodaj nowy projekt</h2>
+            <form id="addProjectForm">
+                <div class="mb-4">
+                    <label class="block text-gray-300 mb-2">Nazwa projektu</label>
+                    <input type="text" id="projectName" class="modal-input" placeholder="Nazwa projektu" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-300 mb-2">Opis</label>
+                    <textarea id="projectDescription" class="modal-input" placeholder="Opis projektu" rows="3"></textarea>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-300 mb-2">Data dodania</label>
+                    <input type="date" id="projectAddDate" class="modal-input" readonly>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-300 mb-2">Termin</label>
+                    <input type="date" id="projectDeadline" class="modal-input" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-300 mb-2">Priorytet</label>
+                    <select id="projectPriority" class="modal-input" required>
+                        <option value="high">Pilne</option>
+                        <option value="medium">Średni</option>
+                        <option value="normal">Normalny</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-300 mb-2">Wyślij powiadomienie</label>
+                    <div class="flex items-center">
+                        <input type="checkbox" id="sendNotification" class="mr-2" checked>
+                        <label for="sendNotification" class="text-gray-300">Powiadom zespół o nowym projekcie</label>
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" id="cancelAddProject" class="btn bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg">
+                        Anuluj
+                    </button>
+                    <button type="submit" class="btn bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-4 rounded-lg">
+                        Dodaj
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Send Notification Modal -->
+    <div id="sendNotificationModal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-xl font-bold text-white mb-4">Wyślij powiadomienie</h2>
+            <form id="sendNotificationForm">
+                <div class="mb-4">
+                    <label class="block text-gray-300 mb-2">Tytuł</label>
+                    <input type="text" id="notificationTitle" class="modal-input" placeholder="Tytuł powiadomienia" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-300 mb-2">Treść</label>
+                    <textarea id="notificationContent" class="modal-input" placeholder="Treść powiadomienia" rows="3" required></textarea>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-300 mb-2">Odbiorcy</label>
+                    <div class="space-y-2">
+                        <div class="flex items-center">
+                            <input type="checkbox" id="notifyAll" class="mr-2" checked>
+                            <label for="notifyAll" class="text-gray-300">Wszyscy</label>
+                        </div>
+                        <div class="flex items-center ml-4">
+                            <input type="checkbox" id="notifyAleksandra" class="mr-2" disabled>
+                            <label for="notifyAleksandra" class="text-gray-300">Aleksandra</label>
+                        </div>
+                        <div class="flex items-center ml-4">
+                            <input type="checkbox" id="notifyKacper" class="mr-2" disabled>
+                            <label for="notifyKacper" class="text-gray-300">Kacper</label>
+                        </div>
+                        <div class="flex items-center ml-4">
+                            <input type="checkbox" id="notifyNorbert" class="mr-2" disabled>
+                            <label for="notifyNorbert" class="text-gray-300">Norbert</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" id="cancelSendNotification" class="btn bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg">
+                        Anuluj
+                    </button>
+                    <button type="submit" class="btn bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-4 rounded-lg">
+                        Wyślij
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="confirm-modal">
+        <div class="confirm-modal-content">
+            <h2 class="text-xl font-bold text-white mb-4">Potwierdź usunięcie</h2>
+            <p class="text-gray-300 mb-6">Czy na pewno chcesz usunąć ten element?</p>
+            <div class="flex justify-end space-x-3">
+                <button id="cancelDelete" class="btn bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg">
+                    Anuluj
+                </button>
+                <button id="confirmDelete" class="btn bg-red-600 hover:bg-red-700 text-white py-2 px-4 rounded-lg">
+                    Usuń
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">
+        <div class="toast-icon">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="toast-content">
+            <div class="toast-title font-medium"></div>
+            <div class="toast-message text-sm text-gray-300"></div>
+        </div>
+    </div>
+
+    
+<script>
+  const userEmail = localStorage.getItem("userEmail");
+  const userRole = localStorage.getItem("userRole");
+
+  if (!userEmail || !userRole) {
+    window.location.href = "logowanie.html";
+  }
+</script>
+<script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set today's date for the add project form
+            const today = new Date();
+            const formattedDate = today.toISOString().split('T')[0];
+            document.getElementById('projectAddDate').value = formattedDate;
+            
+            // Notification system
+            const notificationBell = document.querySelector('.notification-bell');
+            const notificationPanel = document.querySelector('.notification-panel');
+            const notificationBadge = document.querySelector('.notification-badge');
+            const markAllReadBtn = document.getElementById('markAllRead');
+            
+            // Toggle notification panel
+            notificationBell.addEventListener('click', function(e) {
+                e.stopPropagation();
+                if (notificationPanel.style.display === 'block') {
+                    notificationPanel.style.display = 'none';
+                } else {
+                    notificationPanel.style.display = 'block';
+                }
+            });
+            
+            // Close notification panel when clicking outside
+            document.addEventListener('click', function(e) {
+                if (!notificationBell.contains(e.target)) {
+                    notificationPanel.style.display = 'none';
+                }
+            });
+            
+            // Mark all notifications as read
+            markAllReadBtn.addEventListener('click', function() {
+                const unreadNotifications = document.querySelectorAll('.notification-item.unread');
+                unreadNotifications.forEach(notification => {
+                    notification.classList.remove('unread');
+                });
+                updateNotificationBadge();
+            });
+            
+            // Update notification badge count
+            function updateNotificationBadge() {
+                const unreadCount = document.querySelectorAll('.notification-item.unread').length;
+                if (unreadCount > 0) {
+                    notificationBadge.textContent = unreadCount;
+                    notificationBadge.style.display = 'flex';
+                } else {
+                    notificationBadge.style.display = 'none';
+                }
+            }
+            
+            // Toast notification system
+            const toast = document.getElementById('toast');
+            const toastTitle = toast.querySelector('.toast-title');
+            const toastMessage = toast.querySelector('.toast-message');
+            const toastIcon = toast.querySelector('.toast-icon i');
+            
+            // Show toast notification
+            function showToast(title, message, type = 'success', duration = 3000) {
+                // Set toast content
+                toastTitle.textContent = title;
+                toastMessage.textContent = message;
+                
+                // Set toast type
+                toast.className = 'toast';
+                toast.classList.add(`toast-${type}`);
+                
+                // Set icon based on type
+                switch (type) {
+                    case 'success':
+                        toastIcon.className = 'fas fa-check-circle';
+                        break;
+                    case 'error':
+                        toastIcon.className = 'fas fa-exclamation-circle';
+                        break;
+                    case 'info':
+                        toastIcon.className = 'fas fa-info-circle';
+                        break;
+                }
+                
+                // Show toast
+                toast.classList.add('show');
+                
+                // Hide toast after duration
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, duration);
+            }
+            
+            // Add notification functionality
+            function addNotification(title, content, isUnread = true) {
+                const notificationList = document.querySelector('.notification-list');
+                const now = new Date();
+                
+                // Create notification item
+                const notificationItem = document.createElement('div');
+                notificationItem.className = 'notification-item';
+                if (isUnread) {
+                    notificationItem.classList.add('unread');
+                }
+                
+                // Format time
+                const timeString = 'Teraz';
+                
+                // Create notification content
+                notificationItem.innerHTML = `
+                    <div class="flex justify-between">
+                        <span class="font-medium">${title}</span>
+                        <span class="notification-time">${timeString}</span>
+                    </div>
+                    <p class="text-sm text-gray-400">${content}</p>
+                `;
+                
+                // Add notification to the top of the list
+                notificationList.insertBefore(notificationItem, notificationList.firstChild);
+                
+                // Update badge count
+                updateNotificationBadge();
+            }
+            
+            // Add project functionality
+            const addProjectBtn = document.getElementById('addProjectBtn');
+            const addProjectModal = document.getElementById('addProjectModal');
+            const addProjectForm = document.getElementById('addProjectForm');
+            const cancelAddProject = document.getElementById('cancelAddProject');
+            
+            // Open add project modal
+            addProjectBtn.addEventListener('click', function() {
+                addProjectModal.style.display = 'flex';
+            });
+            
+            // Cancel add project
+            cancelAddProject.addEventListener('click', function() {
+                addProjectModal.style.display = 'none';
+                addProjectForm.reset();
+            });
+            
+            // Close modal when clicking outside
+            addProjectModal.addEventListener('click', function(e) {
+                if (e.target === addProjectModal) {
+                    addProjectModal.style.display = 'none';
+                    addProjectForm.reset();
+                }
+            });
+            
+            // Handle add project form submission
+            addProjectForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // Get form values
+                const name = document.getElementById('projectName').value;
+                const idProjektu = Date.now().toString();
+                const description = document.getElementById('projectDescription').value;
+                const addDate = document.getElementById('projectAddDate').value;
+                const deadline = document.getElementById('projectDeadline').value;
+                const priority = document.getElementById('projectPriority').value;
+                const sendNotification = document.getElementById('sendNotification').checked;
+
+                // Zapisz projekt do arkusza przez API
+                fetch(`${API_URL}?action=addProject`, {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    id: idProjektu,
+                    nazwa: name,
+                    opis: description,
+                    data: addDate,
+                    termin: deadline,
+                    priorytet: priority,
+                    autor_email: userEmail
+                  }),
+                  headers: {
+                    'Content-Type': 'application/json'
+                  }
+                })
+                .then(response => response.json())
+                .then(result => {
+                  console.log('Projekt zapisany:', result);
+                })
+                .catch(error => {
+                  console.error('Błąd zapisu projektu:', error);
+                  showToast('Błąd', 'Nie udało się zapisać projektu do bazy danych.', 'error');
+                });
+
+                
+                // Format dates for display
+                const formattedDeadline = formatDate(deadline);
+                
+                // Create new project tile
+                const projectTile = document.createElement('div');
+                projectTile.className = 'project-tile p-4 border-l-4 relative';
+                projectTile.setAttribute('draggable', 'true');
+                
+                // Set border color based on priority
+                if (priority === 'high') {
+                    projectTile.classList.add('border-red-500');
+                } else if (priority === 'medium') {
+                    projectTile.classList.add('border-yellow-500');
+                } else {
+                    projectTile.classList.add('border-green-500');
+                }
+                
+                // Set priority label text
+                let priorityText = '';
+                let priorityClass = '';
+                if (priority === 'high') {
+                    priorityText = 'Pilne';
+                    priorityClass = 'priority-high';
+                } else if (priority === 'medium') {
+                    priorityText = 'Średni';
+                    priorityClass = 'priority-medium';
+                } else {
+                    priorityText = 'Normalny';
+                    priorityClass = 'priority-normal';
+                }
+                
+                // Create project tile HTML
+                projectTile.innerHTML = `
+                    <div class="absolute top-2 right-2 flex space-x-2">
+                        <button class="edit-btn text-gray-400 hover:text-white">
+                            <i class="fas fa-pencil-alt"></i>
+                        </button>
+                        <button class="delete-btn text-gray-400 hover:text-red-500">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                    <h3 class="font-medium text-white pr-16"><a href="karta.html?id=${idProjektu}" class="hover:underline">${name}</a></h3>
+                    <p class="text-gray-400 mt-1">Termin: ${formattedDeadline}</p>
+                    <div class="mt-2">
+                        <span class="${priorityClass} text-white text-xs py-0.5 px-2 rounded-full">${priorityText}</span>
+                    </div>
+                `;
+                
+                // Add the new project to the projects container
+                const projectsContainer = document.getElementById('projects-container');
+                projectsContainer.appendChild(projectTile);
+                
+                // Send notification if checked
+                if (sendNotification) {
+                    // Add notification
+                    addNotification('Nowy projekt dodany', `Dodano projekt "${name}"`);
+                    
+                    // Show toast
+                    showToast('Projekt dodany', `Projekt "${name}" został dodany pomyślnie.`, 'success');
+                } else {
+                    // Show toast without notification
+                    showToast('Projekt dodany', `Projekt "${name}" został dodany pomyślnie.`, 'success');
+                }
+                
+                // Reset form and close modal
+                addProjectForm.reset();
+                document.getElementById('projectAddDate').value = formattedDate;
+                addProjectModal.style.display = 'none';
+                
+                // Re-initialize event listeners for the new project
+                initializeEventListeners();
+            });
+
+            // Format date function
+            function formatDate(dateString) {
+                const date = new Date(dateString);
+                const day = date.getDate().toString().padStart(2, '0');
+                const month = (date.getMonth() + 1).toString().padStart(2, '0');
+                const year = date.getFullYear();
+                return `${day}.${month}.${year}`;
+            }
+
+            // Send notification modal
+            const sendNotificationModal = document.getElementById('sendNotificationModal');
+            const sendNotificationForm = document.getElementById('sendNotificationForm');
+            const cancelSendNotification = document.getElementById('cancelSendNotification');
+            const notifyAll = document.getElementById('notifyAll');
+            const notifyAleksandra = document.getElementById('notifyAleksandra');
+            const notifyKacper = document.getElementById('notifyKacper');
+            const notifyNorbert = document.getElementById('notifyNorbert');
+            
+            // Get send notification button
+            const sendNotificationBtn = document.querySelector('.btn');
+            
+            // Open send notification modal
+            sendNotificationBtn.addEventListener('click', function() {
+                sendNotificationModal.style.display = 'flex';
+            });
+            
+            // Cancel send notification
+            cancelSendNotification.addEventListener('click', function() {
+                sendNotificationModal.style.display = 'none';
+                sendNotificationForm.reset();
+            });
+            
+            // Close modal when clicking outside
+            sendNotificationModal.addEventListener('click', function(e) {
+                if (e.target === sendNotificationModal) {
+                    sendNotificationModal.style.display = 'none';
+                    sendNotificationForm.reset();
+                }
+            });
+            
+            // Toggle individual recipients based on "All" checkbox
+            notifyAll.addEventListener('change', function() {
+                const isChecked = this.checked;
+                notifyAleksandra.disabled = isChecked;
+                notifyKacper.disabled = isChecked;
+                notifyNorbert.disabled = isChecked;
+                
+                if (isChecked) {
+                    notifyAleksandra.checked = true;
+                    notifyKacper.checked = true;
+                    notifyNorbert.checked = true;
+                }
+            });
+            
+            // Handle send notification form submission
+            sendNotificationForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // Get form values
+                const title = document.getElementById('notificationTitle').value;
+                const content = document.getElementById('notificationContent').value;
+                const isAll = notifyAll.checked;
+                
+                // Add notification
+                addNotification(title, content);
+                
+                // Show toast
+                let recipients = '';
+                if (isAll) {
+                    recipients = 'wszystkich pracowników';
+                } else {
+                    const selectedRecipients = [];
+                    if (notifyAleksandra.checked) selectedRecipients.push('Aleksandrę');
+                    if (notifyKacper.checked) selectedRecipients.push('Kacpra');
+                    if (notifyNorbert.checked) selectedRecipients.push('Norberta');
+                    recipients = selectedRecipients.join(', ');
+                }
+                
+                showToast('Powiadomienie wysłane', `Powiadomienie zostało wysłane do ${recipients}.`, 'success');
+                
+                // Reset form and close modal
+                sendNotificationForm.reset();
+                notifyAll.checked = true;
+                notifyAleksandra.disabled = true;
+                notifyKacper.disabled = true;
+                notifyNorbert.disabled = true;
+                sendNotificationModal.style.display = 'none';
+            });
+
+            // Drag and drop functionality
+            const draggables = document.querySelectorAll('[draggable="true"]');
+            const dropZones = document.querySelectorAll('.drop-zone');
+            
+            let draggedItem = null;
+
+            // Add event listeners to draggable items
+            draggables.forEach(draggable => {
+                draggable.addEventListener('dragstart', function(e) {
+                    // Prevent drag if clicking on edit or delete button
+                    if (e.target.closest('.edit-btn') || e.target.closest('.delete-btn')) {
+                        e.preventDefault();
+                        return;
+                    }
+                    
+                    draggedItem = this;
+                    setTimeout(() => {
+                        this.classList.add('dragging');
+                    }, 0);
+                });
+                
+                draggable.addEventListener('dragend', function() {
+                    this.classList.remove('dragging');
+                    draggedItem = null;
+                });
+            });
+
+            // Add event listeners to drop zones
+            dropZones.forEach(zone => {
+                zone.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    this.classList.add('bg-gray-900', 'bg-opacity-20');
+                });
+                
+                zone.addEventListener('dragleave', function() {
+                    this.classList.remove('bg-gray-900', 'bg-opacity-20');
+                });
+                
+                zone.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    this.classList.remove('bg-gray-900', 'bg-opacity-20');
+                    
+                    if (draggedItem) {
+                        // If the drop zone has space-y-4 class, we need to handle it differently
+                        if (this.classList.contains('space-y-4')) {
+                            this.appendChild(draggedItem);
+                            
+                            // Check if this is an employee task zone
+                            if (this.id.includes('-tasks')) {
+                                const employeeName = this.id.split('-')[0];
+                                const capitalizedName = employeeName.charAt(0).toUpperCase() + employeeName.slice(1);
+                                const taskTitle = draggedItem.querySelector('h3').textContent;
+                                
+                                // Add notification for task assignment
+                                addNotification('Zadanie przydzielone', `${capitalizedName} otrzymał(a) nowe zadanie: ${taskTitle}`);
+                                
+                                // Show toast
+                                showToast('Zadanie przydzielone', `Zadanie "${taskTitle}" zostało przydzielone do ${capitalizedName}.`, 'info');
+                            }
+                            
+                            // Check if this is the archive zone
+                            if (this.id === 'archive-container') {
+                                const projectTitle = draggedItem.querySelector('h3').textContent;
+                                
+                                // Update the description to show completion date
+                                const today = new Date();
+                                const formattedDate = formatDate(today.toISOString().split('T')[0]);
+                                draggedItem.querySelector('p').textContent = `Zakończono: ${formattedDate}`;
+                                
+                                // Remove priority label if exists
+                                const priorityLabel = draggedItem.querySelector('.priority-high, .priority-medium, .priority-normal');
+                                if (priorityLabel) {
+                                    priorityLabel.parentNode.remove();
+                                }
+                                
+                                // Change border color to gray
+                                draggedItem.classList.remove('border-red-500', 'border-yellow-500', 'border-green-500');
+                                draggedItem.classList.add('border-gray-500');
+                                
+                                // Add notification for project completion
+                                addNotification('Projekt zakończony', `Projekt "${projectTitle}" został zakończony`);
+                                
+                                // Show toast
+                                showToast('Projekt zakończony', `Projekt "${projectTitle}" został przeniesiony do archiwum.`, 'success');
+                            }
+                        } else {
+                            // For grid layouts
+                            this.appendChild(draggedItem);
+                        }
+                    }
+                });
+            });
+            
+            // Edit functionality
+            const modal = document.getElementById('editModal');
+            const editForm = document.getElementById('editForm');
+            const editTitle = document.getElementById('editTitle');
+            const editDescription = document.getElementById('editDescription');
+            const editPriority = document.getElementById('editPriority');
+            const cancelEdit = document.getElementById('cancelEdit');
+            const prioritySection = document.getElementById('prioritySection');
+            
+            let currentEditItem = null;
+            
+            // Add click event to all edit buttons
+            document.querySelectorAll('.edit-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    currentEditItem = this.closest('[draggable="true"]');
+                    
+                    // Get current values
+                    const title = currentEditItem.querySelector('h3').textContent;
+                    const description = currentEditItem.querySelector('p').textContent;
+                    
+                    // Set values in form
+                    editTitle.value = title;
+                    editDescription.value = description;
+                    
+                    // Check if it's a project or archive item
+                    const isProject = currentEditItem.classList.contains('project-tile');
+                    const isArchive = currentEditItem.classList.contains('archive-tile');
+                    
+                    // Show/hide priority section
+                    if (isProject) {
+                        prioritySection.style.display = 'block';
+                        
+                        // Set current priority
+                        if (currentEditItem.querySelector('.border-red-500')) {
+                            editPriority.value = 'high';
+                        } else if (currentEditItem.querySelector('.border-yellow-500')) {
+                            editPriority.value = 'medium';
+                        } else {
+                            editPriority.value = 'normal';
+                        }
+                    } else if (isArchive) {
+                        prioritySection.style.display = 'none';
+                    } else {
+                        // It's a task
+                        prioritySection.style.display = 'block';
+                        
+                        // Set current priority based on border color
+                        if (currentEditItem.classList.contains('border-l-4')) {
+                            if (currentEditItem.classList.contains('border-red-500')) {
+                                editPriority.value = 'high';
+                            } else if (currentEditItem.classList.contains('border-yellow-500')) {
+                                editPriority.value = 'medium';
+                            } else {
+                                editPriority.value = 'normal';
+                            }
+                        }
+                    }
+                    
+                    // Show modal
+                    modal.style.display = 'flex';
+                });
+            });
+            
+            // Cancel edit
+            cancelEdit.addEventListener('click', function() {
+                modal.style.display = 'none';
+            });
+            
+            // Close modal when clicking outside
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    modal.style.display = 'none';
+                }
+            });
+            
+            // Handle form submission
+            editForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                if (currentEditItem) {
+                    // Get old title for notification
+                    const oldTitle = currentEditItem.querySelector('h3').textContent;
+                    
+                    // Update title and description
+                    currentEditItem.querySelector('h3').textContent = editTitle.value;
+                    currentEditItem.querySelector('p').textContent = editDescription.value;
+                    
+                    // Update priority if applicable
+                    if (prioritySection.style.display !== 'none') {
+                        // Get old priority
+                        let oldPriority = '';
+                        if (currentEditItem.classList.contains('border-red-500')) {
+                            oldPriority = 'high';
+                        } else if (currentEditItem.classList.contains('border-yellow-500')) {
+                            oldPriority = 'medium';
+                        } else {
+                            oldPriority = 'normal';
+                        }
+                        
+                        // Remove existing priority classes
+                        currentEditItem.classList.remove('border-red-500', 'border-yellow-500', 'border-green-500');
+                        
+                        // Add new priority class
+                        switch (editPriority.value) {
+                            case 'high':
+                                currentEditItem.classList.add('border-red-500');
+                                if (currentEditItem.querySelector('.priority-high, .priority-medium, .priority-normal')) {
+                                    const prioritySpan = currentEditItem.querySelector('.priority-high, .priority-medium, .priority-normal');
+                                    prioritySpan.className = 'priority-high text-white text-xs py-0.5 px-2 rounded-full';
+                                    prioritySpan.textContent = 'Pilne';
+                                }
+                                break;
+                            case 'medium':
+                                currentEditItem.classList.add('border-yellow-500');
+                                if (currentEditItem.querySelector('.priority-high, .priority-medium, .priority-normal')) {
+                                    const prioritySpan = currentEditItem.querySelector('.priority-high, .priority-medium, .priority-normal');
+                                    prioritySpan.className = 'priority-medium text-white text-xs py-0.5 px-2 rounded-full';
+                                    prioritySpan.textContent = 'Średni';
+                                }
+                                break;
+                            case 'normal':
+                                currentEditItem.classList.add('border-green-500');
+                                if (currentEditItem.querySelector('.priority-high, .priority-medium, .priority-normal')) {
+                                    const prioritySpan = currentEditItem.querySelector('.priority-high, .priority-medium, .priority-normal');
+                                    prioritySpan.className = 'priority-normal text-white text-xs py-0.5 px-2 rounded-full';
+                                    prioritySpan.textContent = 'Normalny';
+                                }
+                                break;
+                        }
+                        
+                        // Check if priority changed
+                        if (oldPriority !== editPriority.value) {
+                            // Add notification for priority change
+                            let priorityText = '';
+                            switch (editPriority.value) {
+                                case 'high':
+                                    priorityText = 'Pilny';
+                                    break;
+                                case 'medium':
+                                    priorityText = 'Średni';
+                                    break;
+                                case 'normal':
+                                    priorityText = 'Normalny';
+                                    break;
+                            }
+                            
+                            addNotification('Zmiana priorytetu', `Priorytet dla "${editTitle.value}" zmieniony na ${priorityText}`);
+                        }
+                    }
+                    
+                    // Show toast
+                    showToast('Zmiany zapisane', `Zmiany dla "${editTitle.value}" zostały zapisane.`, 'success');
+                    
+                    // Add notification if title changed
+                    if (oldTitle !== editTitle.value) {
+                        addNotification('Zmiana nazwy', `Nazwa zmieniona z "${oldTitle}" na "${editTitle.value}"`);
+                    }
+                }
+                
+                // Close modal
+                modal.style.display = 'none';
+            });
+            
+            // Delete functionality
+            const deleteModal = document.getElementById('deleteModal');
+            const cancelDelete = document.getElementById('cancelDelete');
+            const confirmDelete = document.getElementById('confirmDelete');
+            
+            let itemToDelete = null;
+            
+            // Add click event to all delete buttons
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    itemToDelete = this.closest('[draggable="true"]');
+                    
+                    // Show delete confirmation modal
+                    deleteModal.style.display = 'flex';
+                });
+            });
+            
+            // Cancel delete
+            cancelDelete.addEventListener('click', function() {
+                deleteModal.style.display = 'none';
+                itemToDelete = null;
+            });
+            
+            // Close modal when clicking outside
+            deleteModal.addEventListener('click', function(e) {
+                if (e.target === deleteModal) {
+                    deleteModal.style.display = 'none';
+                    itemToDelete = null;
+                }
+            });
+            
+            // Confirm delete
+            confirmDelete.addEventListener('click', function() {
+                if (itemToDelete) {
+                    // Get item title for notification
+                    const itemTitle = itemToDelete.querySelector('h3').textContent;
+                    
+                    // Remove the item
+                    itemToDelete.remove();
+                    
+                    // Add notification
+                    addNotification('Element usunięty', `Element "${itemTitle}" został usunięty`);
+                    
+                    // Show toast
+                    showToast('Element usunięty', `Element "${itemTitle}" został usunięty.`, 'info');
+                    
+                    // Close modal
+                    deleteModal.style.display = 'none';
+                    itemToDelete = null;
+                }
+            });
+            
+            // Initialize event listeners for dynamically added elements
+            function initializeEventListeners() {
+                // Re-initialize drag and drop for new elements
+                document.querySelectorAll('[draggable="true"]').forEach(draggable => {
+                    draggable.addEventListener('dragstart', function(e) {
+                        if (e.target.closest('.edit-btn') || e.target.closest('.delete-btn')) {
+                            e.preventDefault();
+                            return;
+                        }
+                        
+                        draggedItem = this;
+                        setTimeout(() => {
+                            this.classList.add('dragging');
+                        }, 0);
+                    });
+                    
+                    draggable.addEventListener('dragend', function() {
+                        this.classList.remove('dragging');
+                        draggedItem = null;
+                    });
+                });
+                
+                // Re-initialize edit buttons
+                document.querySelectorAll('.edit-btn').forEach(btn => {
+                    btn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        currentEditItem = this.closest('[draggable="true"]');
+                        
+                        // Get current values
+                        const title = currentEditItem.querySelector('h3').textContent;
+                        const description = currentEditItem.querySelector('p').textContent;
+                        
+                        // Set values in form
+                        editTitle.value = title;
+                        editDescription.value = description;
+                        
+                        // Check if it's a project or archive item
+                        const isProject = currentEditItem.classList.contains('project-tile');
+                        const isArchive = currentEditItem.classList.contains('archive-tile');
+                        
+                        // Show/hide priority section
+                        if (isProject) {
+                            prioritySection.style.display = 'block';
+                            
+                            // Set current priority
+                            if (currentEditItem.querySelector('.border-red-500')) {
+                                editPriority.value = 'high';
+                            } else if (currentEditItem.querySelector('.border-yellow-500')) {
+                                editPriority.value = 'medium';
+                            } else {
+                                editPriority.value = 'normal';
+                            }
+                        } else if (isArchive) {
+                            prioritySection.style.display = 'none';
+                        } else {
+                            // It's a task
+                            prioritySection.style.display = 'block';
+                            
+                            // Set current priority based on border color
+                            if (currentEditItem.classList.contains('border-l-4')) {
+                                if (currentEditItem.classList.contains('border-red-500')) {
+                                    editPriority.value = 'high';
+                                } else if (currentEditItem.classList.contains('border-yellow-500')) {
+                                    editPriority.value = 'medium';
+                                } else {
+                                    editPriority.value = 'normal';
+                                }
+                            }
+                        }
+                        
+                        // Show modal
+                        modal.style.display = 'flex';
+                    });
+                });
+                
+                // Re-initialize delete buttons
+                document.querySelectorAll('.delete-btn').forEach(btn => {
+                    btn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        itemToDelete = this.closest('[draggable="true"]');
+                        
+                        // Show delete confirmation modal
+                        deleteModal.style.display = 'flex';
+                    });
+                });
+                
+                // Re-initialize drop zones
+                document.querySelectorAll('.drop-zone').forEach(zone => {
+                    zone.addEventListener('dragover', function(e) {
+                        e.preventDefault();
+                        this.classList.add('bg-gray-900', 'bg-opacity-20');
+                    });
+                    
+                    zone.addEventListener('dragleave', function() {
+                        this.classList.remove('bg-gray-900', 'bg-opacity-20');
+                    });
+                    
+                    zone.addEventListener('drop', function(e) {
+                        e.preventDefault();
+                        this.classList.remove('bg-gray-900', 'bg-opacity-20');
+                        
+                        if (draggedItem) {
+                            // If the drop zone has space-y-4 class, we need to handle it differently
+                            if (this.classList.contains('space-y-4')) {
+                                this.appendChild(draggedItem);
+                                
+                                // Check if this is an employee task zone
+                                if (this.id.includes('-tasks')) {
+                                    const employeeName = this.id.split('-')[0];
+                                    const capitalizedName = employeeName.charAt(0).toUpperCase() + employeeName.slice(1);
+                                    const taskTitle = draggedItem.querySelector('h3').textContent;
+                                    
+                                    // Add notification for task assignment
+                                    addNotification('Zadanie przydzielone', `${capitalizedName} otrzymał(a) nowe zadanie: ${taskTitle}`);
+                                    
+                                    // Show toast
+                                    showToast('Zadanie przydzielone', `Zadanie "${taskTitle}" zostało przydzielone do ${capitalizedName}.`, 'info');
+                                }
+                                
+                                // Check if this is the archive zone
+                                if (this.id === 'archive-container') {
+                                    const projectTitle = draggedItem.querySelector('h3').textContent;
+                                    
+                                    // Update the description to show completion date
+                                    const today = new Date();
+                                    const formattedDate = formatDate(today.toISOString().split('T')[0]);
+                                    draggedItem.querySelector('p').textContent = `Zakończono: ${formattedDate}`;
+                                    
+                                    // Remove priority label if exists
+                                    const priorityLabel = draggedItem.querySelector('.priority-high, .priority-medium, .priority-normal');
+                                    if (priorityLabel) {
+                                        priorityLabel.parentNode.remove();
+                                    }
+                                    
+                                    // Change border color to gray
+                                    draggedItem.classList.remove('border-red-500', 'border-yellow-500', 'border-green-500');
+                                    draggedItem.classList.add('border-gray-500');
+                                    
+                                    // Add notification for project completion
+                                    addNotification('Projekt zakończony', `Projekt "${projectTitle}" został zakończony`);
+                                    
+                                    // Show toast
+                                    showToast('Projekt zakończony', `Projekt "${projectTitle}" został przeniesiony do archiwum.`, 'success');
+                                }
+                            } else {
+                                // For grid layouts
+                                this.appendChild(draggedItem);
+                            }
+                        }
+                    });
+                });
+            }
+
+            // Employee edit functionality
+            const editEmployeeModal = document.getElementById('editEmployeeModal');
+            const editEmployeeForm = document.getElementById('editEmployeeForm');
+            const employeeName = document.getElementById('employeeName');
+            const employeeEmail = document.getElementById('employeeEmail');
+            const cancelEditEmployee = document.getElementById('cancelEditEmployee');
+            
+            let currentEmployeeColumn = null;
+            
+            // Add click event to all edit employee buttons
+            document.querySelectorAll('.edit-employee-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    currentEmployeeColumn = this.closest('.employee-column');
+                    
+                    // Get current values
+                    const nameElement = currentEmployeeColumn.querySelector('.section-title');
+                    const emailElement = currentEmployeeColumn.querySelector('.employee-email');
+                    
+                    // Set values in form
+                    employeeName.value = nameElement.textContent.trim();
+                    employeeEmail.value = emailElement.textContent.trim();
+                    
+                    // Show modal
+                    editEmployeeModal.style.display = 'flex';
+                });
+            });
+            
+            // Cancel edit employee
+            cancelEditEmployee.addEventListener('click', function() {
+                editEmployeeModal.style.display = 'none';
+            });
+            
+            // Close modal when clicking outside
+            editEmployeeModal.addEventListener('click', function(e) {
+                if (e.target === editEmployeeModal) {
+                    editEmployeeModal.style.display = 'none';
+                }
+            });
+            
+            // Handle employee edit form submission
+            editEmployeeForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                if (currentEmployeeColumn) {
+                    // Get old name for notification
+                    const oldName = currentEmployeeColumn.querySelector('.section-title').textContent.trim();
+                    
+                    // Update employee name and email
+                    const nameElement = currentEmployeeColumn.querySelector('.section-title');
+                    const emailElement = currentEmployeeColumn.querySelector('.employee-email');
+                    
+                    nameElement.textContent = employeeName.value;
+                    emailElement.textContent = employeeEmail.value;
+                    
+                    // Update task container ID if needed
+                    const taskContainer = currentEmployeeColumn.querySelector('.drop-zone');
+                    const oldId = taskContainer.id;
+                    const newId = employeeName.value.toLowerCase().replace(/\s+/g, '-') + '-tasks';
+                    
+                    if (oldId !== newId) {
+                        taskContainer.id = newId;
+                    }
+                    
+                    // Show toast
+                    showToast('Dane pracownika zaktualizowane', `Dane pracownika ${employeeName.value} zostały zaktualizowane.`, 'success');
+                    
+                    // Add notification if name changed
+                    if (oldName !== employeeName.value) {
+                        addNotification('Zmiana danych pracownika', `Nazwa pracownika zmieniona z "${oldName}" na "${employeeName.value}"`);
+                    }
+                }
+                
+                // Close modal
+                editEmployeeModal.style.display = 'none';
+            });
+            
+            // Initialize event listeners
+            initializeEventListeners();
+            
+            // Update notification badge on load
+            updateNotificationBadge();
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9655748d8498352a',t:'MTc1MzU0OTI0Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

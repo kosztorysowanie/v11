@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Karta Projektu - Zarządzanie Projektami Kosztorysowymi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #0a1929;
+            color: #e2e8f0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .kanban-column {
+            background-color: #1a2942;
+            border-radius: 0.5rem;
+            min-height: 300px;
+        }
+        .task-card {
+            background-color: #2d3748;
+            border-left: 4px solid #9f7aea;
+            cursor: grab;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+        .task-card.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+        .progress-bar {
+            height: 10px;
+            border-radius: 5px;
+            background-color: #2d3748;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 5px;
+            background-color: #9f7aea;
+            transition: width 0.5s ease-in-out;
+        }
+        .input-style {
+            background-color: #1a2942;
+            border: 1px solid #4a5568;
+            color: #e2e8f0;
+        }
+        .input-style:focus {
+            border-color: #9f7aea;
+            outline: none;
+        }
+        .btn-add {
+            background-color: #9f7aea;
+            transition: all 0.3s ease;
+        }
+        .btn-add:hover {
+            background-color: #805ad5;
+        }
+        .tasks-container {
+            min-height: 200px;
+        }
+        .drag-over {
+            background-color: #2a3c5a;
+            border: 2px dashed #9f7aea;
+        }
+        .progress-control {
+            background-color: #2d3748;
+            border-radius: 4px;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .progress-control:hover {
+            background-color: #3a4a5e;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+    <div class="max-w-7xl mx-auto">
+        <!-- Nagłówek -->
+        <header class="mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-center text-white mb-8">KARTA PROJEKTU</h1>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-300">Nazwa projektu</label>
+                    <input type="text" class="w-full px-4 py-2 rounded input-style" placeholder="Wprowadź nazwę projektu">
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-300">Termin opracowania</label>
+                    <input type="date" class="w-full px-4 py-2 rounded input-style">
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-300">Odpowiedzialny</label>
+                    <input type="text" class="w-full px-4 py-2 rounded input-style" placeholder="Wprowadź osobę odpowiedzialną">
+                </div>
+            </div>
+        </header>
+
+        <!-- Kanban Board -->
+        <section class="mb-10">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Zadania -->
+                <div class="kanban-column p-4">
+                    <h2 class="text-xl font-semibold mb-4 text-white">Zadania</h2>
+                    <div class="tasks-container space-y-3 mb-4 p-2" id="tasks-todo" data-column="todo">
+                        <div class="task-card p-3 rounded shadow-md" draggable="true">
+                            <p class="text-sm">Przygotować wstępny kosztorys</p>
+                        </div>
+                        <div class="task-card p-3 rounded shadow-md" draggable="true">
+                            <p class="text-sm">Zebrać dane od podwykonawców</p>
+                        </div>
+                    </div>
+                    <div class="flex mt-4">
+                        <input type="text" class="flex-grow px-3 py-2 rounded-l input-style" placeholder="Nowe zadanie" id="new-task-todo">
+                        <button class="btn-add px-3 py-2 rounded-r" onclick="addTask('todo')">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- W trakcie -->
+                <div class="kanban-column p-4">
+                    <h2 class="text-xl font-semibold mb-4 text-white">W trakcie</h2>
+                    <div class="tasks-container space-y-3 mb-4 p-2" id="tasks-progress" data-column="progress">
+                        <div class="task-card p-3 rounded shadow-md" draggable="true">
+                            <p class="text-sm">Analiza materiałów budowlanych</p>
+                        </div>
+                    </div>
+                    <div class="flex mt-4">
+                        <input type="text" class="flex-grow px-3 py-2 rounded-l input-style" placeholder="Nowe zadanie" id="new-task-progress">
+                        <button class="btn-add px-3 py-2 rounded-r" onclick="addTask('progress')">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Zrobione -->
+                <div class="kanban-column p-4">
+                    <h2 class="text-xl font-semibold mb-4 text-white">Zrobione</h2>
+                    <div class="tasks-container space-y-3 mb-4 p-2" id="tasks-done" data-column="done">
+                        <div class="task-card p-3 rounded shadow-md" draggable="true">
+                            <p class="text-sm">Spotkanie z inwestorem</p>
+                        </div>
+                    </div>
+                    <div class="flex mt-4">
+                        <input type="text" class="flex-grow px-3 py-2 rounded-l input-style" placeholder="Nowe zadanie" id="new-task-done">
+                        <button class="btn-add px-3 py-2 rounded-r" onclick="addTask('done')">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Paski postępu -->
+        <section class="mb-10">
+            <h2 class="text-xl font-semibold mb-6 text-white">Postęp projektu</h2>
+            
+            <div class="space-y-5">
+                <div class="flex flex-col md:flex-row md:items-center">
+                    <div class="w-full md:w-1/4 mb-2 md:mb-0">
+                        <span class="text-sm text-gray-300">Przedmiary</span>
+                    </div>
+                    <div class="flex items-center w-full md:w-2/3">
+                        <div class="progress-control mr-2" onclick="decreaseProgress('progress-1')">
+                            <i class="fas fa-minus text-xs"></i>
+                        </div>
+                        <div class="progress-bar flex-grow" id="progress-bar-1">
+                            <div class="progress-fill" id="progress-1" style="width: 50%;"></div>
+                        </div>
+                        <div class="progress-control ml-2" onclick="increaseProgress('progress-1')">
+                            <i class="fas fa-plus text-xs"></i>
+                        </div>
+                    </div>
+                    <div class="w-full md:w-1/12 text-right">
+                        <span class="text-sm font-medium ml-3" id="progress-text-1">50%</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col md:flex-row md:items-center">
+                    <div class="w-full md:w-1/4 mb-2 md:mb-0">
+                        <span class="text-sm text-gray-300">Zapytania</span>
+                    </div>
+                    <div class="flex items-center w-full md:w-2/3">
+                        <div class="progress-control mr-2" onclick="decreaseProgress('progress-2')">
+                            <i class="fas fa-minus text-xs"></i>
+                        </div>
+                        <div class="progress-bar flex-grow" id="progress-bar-2">
+                            <div class="progress-fill" id="progress-2" style="width: 75%;"></div>
+                        </div>
+                        <div class="progress-control ml-2" onclick="increaseProgress('progress-2')">
+                            <i class="fas fa-plus text-xs"></i>
+                        </div>
+                    </div>
+                    <div class="w-full md:w-1/12 text-right">
+                        <span class="text-sm font-medium ml-3" id="progress-text-2">75%</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col md:flex-row md:items-center">
+                    <div class="w-full md:w-1/4 mb-2 md:mb-0">
+                        <span class="text-sm text-gray-300">Otrzymane odpowiedzi</span>
+                    </div>
+                    <div class="flex items-center w-full md:w-2/3">
+                        <div class="progress-control mr-2" onclick="decreaseProgress('progress-3')">
+                            <i class="fas fa-minus text-xs"></i>
+                        </div>
+                        <div class="progress-bar flex-grow" id="progress-bar-3">
+                            <div class="progress-fill" id="progress-3" style="width: 30%;"></div>
+                        </div>
+                        <div class="progress-control ml-2" onclick="increaseProgress('progress-3')">
+                            <i class="fas fa-plus text-xs"></i>
+                        </div>
+                    </div>
+                    <div class="w-full md:w-1/12 text-right">
+                        <span class="text-sm font-medium ml-3" id="progress-text-3">30%</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col md:flex-row md:items-center">
+                    <div class="w-full md:w-1/4 mb-2 md:mb-0">
+                        <span class="text-sm text-gray-300">Opis do oferty</span>
+                    </div>
+                    <div class="flex items-center w-full md:w-2/3">
+                        <div class="progress-control mr-2" onclick="decreaseProgress('progress-4')">
+                            <i class="fas fa-minus text-xs"></i>
+                        </div>
+                        <div class="progress-bar flex-grow" id="progress-bar-4">
+                            <div class="progress-fill" id="progress-4" style="width: 15%;"></div>
+                        </div>
+                        <div class="progress-control ml-2" onclick="increaseProgress('progress-4')">
+                            <i class="fas fa-plus text-xs"></i>
+                        </div>
+                    </div>
+                    <div class="w-full md:w-1/12 text-right">
+                        <span class="text-sm font-medium ml-3" id="progress-text-4">15%</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col md:flex-row md:items-center">
+                    <div class="w-full md:w-1/4 mb-2 md:mb-0">
+                        <span class="text-sm text-gray-300">Sprawdzenie i wysłanie oferty</span>
+                    </div>
+                    <div class="flex items-center w-full md:w-2/3">
+                        <div class="progress-control mr-2" onclick="decreaseProgress('progress-5')">
+                            <i class="fas fa-minus text-xs"></i>
+                        </div>
+                        <div class="progress-bar flex-grow" id="progress-bar-5">
+                            <div class="progress-fill" id="progress-5" style="width: 10%;"></div>
+                        </div>
+                        <div class="progress-control ml-2" onclick="increaseProgress('progress-5')">
+                            <i class="fas fa-plus text-xs"></i>
+                        </div>
+                    </div>
+                    <div class="w-full md:w-1/12 text-right">
+                        <span class="text-sm font-medium ml-3" id="progress-text-5">10%</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Uwagi -->
+        <section class="mb-8">
+            <h2 class="text-xl font-semibold mb-4 text-white">Uwagi</h2>
+            <textarea class="w-full h-32 px-4 py-3 rounded input-style" placeholder="Wprowadź uwagi dotyczące projektu"></textarea>
+        </section>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Inicjalizacja drag & drop dla istniejących zadań
+            initDragAndDrop();
+        });
+
+        function addTask(column) {
+            const inputId = `new-task-${column}`;
+            const containerId = `tasks-${column}`;
+            
+            const input = document.getElementById(inputId);
+            const container = document.getElementById(containerId);
+            
+            if (input.value.trim() !== '') {
+                const taskCard = document.createElement('div');
+                taskCard.className = 'task-card p-3 rounded shadow-md';
+                taskCard.draggable = true;
+                
+                const taskText = document.createElement('p');
+                taskText.className = 'text-sm';
+                taskText.textContent = input.value.trim();
+                
+                taskCard.appendChild(taskText);
+                container.appendChild(taskCard);
+                
+                // Dodanie obsługi drag & drop dla nowego zadania
+                addDragEvents(taskCard);
+                
+                input.value = '';
+            }
+        }
+
+        function initDragAndDrop() {
+            const taskCards = document.querySelectorAll('.task-card');
+            const containers = document.querySelectorAll('.tasks-container');
+            
+            // Dodanie obsługi zdarzeń dla każdego zadania
+            taskCards.forEach(card => {
+                addDragEvents(card);
+            });
+            
+            // Dodanie obsługi zdarzeń dla każdego kontenera
+            containers.forEach(container => {
+                container.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    const dragging = document.querySelector('.dragging');
+                    if (dragging) {
+                        container.classList.add('drag-over');
+                    }
+                });
+                
+                container.addEventListener('dragleave', () => {
+                    container.classList.remove('drag-over');
+                });
+                
+                container.addEventListener('drop', e => {
+                    e.preventDefault();
+                    container.classList.remove('drag-over');
+                    const dragging = document.querySelector('.dragging');
+                    if (dragging) {
+                        container.appendChild(dragging);
+                        dragging.classList.remove('dragging');
+                    }
+                });
+            });
+        }
+
+        function addDragEvents(element) {
+            element.addEventListener('dragstart', () => {
+                element.classList.add('dragging');
+                setTimeout(() => {
+                    element.style.display = 'none';
+                }, 0);
+            });
+            
+            element.addEventListener('dragend', () => {
+                element.classList.remove('dragging');
+                element.style.display = 'block';
+                // Usunięto wywołanie updateTasksCount(), aby nie aktualizować pasków postępu automatycznie
+            });
+        }
+
+        function increaseProgress(progressId) {
+            const progressElement = document.getElementById(progressId);
+            const textElement = document.getElementById(`progress-text-${progressId.split('-')[1]}`);
+            
+            let currentValue = parseInt(progressElement.style.width) || 0;
+            currentValue = Math.min(currentValue + 5, 100);
+            
+            updateProgressBar(progressId, currentValue);
+        }
+
+        function decreaseProgress(progressId) {
+            const progressElement = document.getElementById(progressId);
+            const textElement = document.getElementById(`progress-text-${progressId.split('-')[1]}`);
+            
+            let currentValue = parseInt(progressElement.style.width) || 0;
+            currentValue = Math.max(currentValue - 5, 0);
+            
+            updateProgressBar(progressId, currentValue);
+        }
+
+        function updateProgressBar(progressId, value) {
+            const progressElement = document.getElementById(progressId);
+            const textElement = document.getElementById(`progress-text-${progressId.split('-')[1]}`);
+            
+            progressElement.style.width = `${value}%`;
+            textElement.textContent = `${value}%`;
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'965bf494347e1370',t:'MTc1MzYxNzQwNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>
+<script>
+    const API_URL = window.API_URL;
+    const email = localStorage.getItem("userEmail");
+    const rola = localStorage.getItem("userRole");
+    const params = new URLSearchParams(window.location.search);
+    const idProjektu = params.get("id");
+
+    if (!email || !rola || !idProjektu) {
+      window.location.href = "logowanie.html";
+    }
+
+    async function pobierzProjekt() {
+      const res = await fetch(`${API_URL}?action=getProjectById&id=${idProjektu}`);
+      const projekt = await res.json();
+      document.querySelector('input[placeholder="Wprowadź nazwę projektu"]').value = projekt.nazwa || '';
+      document.querySelector('input[type="date"]').value = projekt.termin || '';
+      document.querySelector('input[placeholder="Wprowadź osobę odpowiedzialną"]').value = projekt.autor_email || '';
+    }
+
+    async function pobierzZadania() {
+      const res = await fetch(`${API_URL}?action=getTasksByProject&id_projektu=${idProjektu}`);
+      const zadania = await res.json();
+      const todo = document.getElementById("tasks-todo");
+      const progress = document.getElementById("tasks-progress");
+      const done = document.getElementById("tasks-done");
+      todo.innerHTML = '';
+      progress.innerHTML = '';
+      done.innerHTML = '';
+
+      zadania.forEach(z => {
+        const card = document.createElement("div");
+        card.className = "task-card p-3 rounded shadow-md";
+        card.draggable = true;
+        card.innerHTML = `<p class="text-sm">${z.zadanie}</p>`;
+        if (z.status === "nowe") todo.appendChild(card);
+        else if (z.status === "w trakcie") progress.appendChild(card);
+        else done.appendChild(card);
+      });
+      initDragAndDrop();
+    }
+
+    async function dodajZadanie(column) {
+      const inputId = `new-task-${column}`;
+      const input = document.getElementById(inputId);
+      const zadanie = input.value.trim();
+      if (!zadanie) return;
+
+      const statusMap = { todo: "nowe", progress: "w trakcie", done: "zrobione" };
+      const formData = new FormData();
+      formData.append("action", "addTask");
+      formData.append("id_projektu", idProjektu);
+      formData.append("zadanie", zadanie);
+      formData.append("status", statusMap[column]);
+      formData.append("przypisany_do", email);
+
+      const res = await fetch(API_URL, { method: "POST", body: formData });
+      const text = await res.text();
+      if (text === "OK") {
+        input.value = "";
+        pobierzZadania();
+      } else {
+        alert("Błąd przy dodawaniu zadania");
+      }
+    }
+
+    function addDragEvents(card) {
+      card.addEventListener("dragstart", () => card.classList.add("dragging"));
+      card.addEventListener("dragend", () => card.classList.remove("dragging"));
+    }
+
+    function initDragAndDrop() {
+      const cards = document.querySelectorAll(".task-card");
+      const zones = document.querySelectorAll(".tasks-container");
+
+      cards.forEach(addDragEvents);
+      zones.forEach(zone => {
+        zone.addEventListener("dragover", e => {
+          e.preventDefault();
+          zone.classList.add("drag-over");
+        });
+        zone.addEventListener("dragleave", () => {
+          zone.classList.remove("drag-over");
+        });
+        zone.addEventListener("drop", async e => {
+          e.preventDefault();
+          const dragging = document.querySelector(".dragging");
+          if (!dragging) return;
+          zone.appendChild(dragging);
+          zone.classList.remove("drag-over");
+
+          const newStatus = zone.dataset.column;
+          const zadanieText = dragging.textContent.trim();
+
+          const formData = new FormData();
+          formData.append("action", "updateTaskStatus");
+          formData.append("id_projektu", idProjektu);
+          formData.append("zadanie", zadanieText);
+          formData.append("status", { todo: "nowe", progress: "w trakcie", done: "zrobione" }[newStatus]);
+
+          await fetch(API_URL, { method: "POST", body: formData });
+        });
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      pobierzProjekt();
+      pobierzZadania();
+      if (rola === "gość") {
+        document.querySelectorAll(".btn-add").forEach(btn => btn.disabled = true);
+        document.querySelectorAll("input[type='text']").forEach(inp => inp.disabled = true);
+      }
+    });
+</script>
+
+</body>
+</html>
